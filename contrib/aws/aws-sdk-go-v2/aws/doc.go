@@ -39,7 +39,29 @@
 // Publish with no topic name, such as one to a phone number or to a malformed endpoint ARN, sets no
 // checkpoint; its trace context is still injected.
 //
-// Usage Example:
+// # Trace context extraction
+//
+// ExtractSQSContext returns the span context that the producer injected into a received SQS message,
+// so that the consumer's spans continue the producer's trace:
+//
+//	out, err := client.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
+//		QueueUrl:              queueURL,
+//		MessageAttributeNames: []string{"_datadog"},
+//	})
+//	for _, msg := range out.Messages {
+//		parent, _ := awstrace.ExtractSQSContext(msg)
+//		span := tracer.StartSpan("sqs.process", tracer.ChildOf(parent))
+//		// Process the message.
+//		span.Finish()
+//	}
+//
+// The context is read from the "_datadog" message attribute. When a queue subscribes to an SNS topic
+// with raw message delivery on, SNS copies that attribute to the message. With raw message delivery
+// off, SNS wraps the message in a notification, and the context is read from the attribute inside
+// the notification body. ReceiveMessage only returns the attribute if MessageAttributeNames lists
+// "_datadog" or "All". With DD_DATA_STREAMS_ENABLED=true the middleware requests it automatically.
+//
+// # Usage example
 //
 //	import (
 //		"context"
